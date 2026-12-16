@@ -48,6 +48,7 @@
     "code": "Kode",
     "single": "Enkelt",
     "split": "Dele",
+    "saveFailed": "Filen kunne ikke gemmes. Dine ændringer er stadig på denne fane.",
     "closeFile": "Luk fil"
   },
   "git": {

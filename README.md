@@ -309,8 +309,8 @@ the backend is a Tauri v2 Rust core.
 
 ### Requirements
 
-- Node.js 24+ and pnpm
-- Rust (stable) via [rustup](https://rustup.rs)
+- Node.js 24.15+ (24.x) or 26+ and pnpm 12
+- Rust 1.94+ (stable) via [rustup](https://rustup.rs)
 - Platform toolchain for Tauri v2 (on macOS: Xcode Command Line Tools)
 - Linux AppImage builds bundle the GStreamer plugins WebKitGTK needs for sounds:
   install `gstreamer1.0-plugins-base`, `gstreamer1.0-plugins-good` and `gstreamer1.0-alsa`

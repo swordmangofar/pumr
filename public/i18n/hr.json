@@ -48,6 +48,7 @@
     "code": "Kodirati",
     "single": "Singl",
     "split": "Split",
+    "saveFailed": "Datoteku nije moguće spremiti. Vaše su promjene još uvijek na ovoj kartici.",
     "closeFile": "Zatvori datoteku"
   },
   "git": {

@@ -327,7 +327,7 @@ fn bring_to_front(window: &tauri::WebviewWindow, activation_token: Option<String
             .and_then(|gdk_window| gdk_window.downcast::<gdkx11::X11Window>().ok());
         match x11_window {
             Some(x11_window) => {
-                gtk_window.present_with_time(gdkx11::functions::x11_get_server_time(&x11_window))
+                gtk_window.present_with_time(gdkx11::x11_get_server_time(&x11_window))
             }
             None => {
                 if let Some(token) = &activation_token {

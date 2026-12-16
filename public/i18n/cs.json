@@ -48,6 +48,7 @@
     "code": "Kód",
     "single": "Singl",
     "split": "Rozdělit",
+    "saveFailed": "Soubor se nepodařilo uložit. Změny zůstávají na této kartě.",
     "closeFile": "Zavřít soubor"
   },
   "git": {

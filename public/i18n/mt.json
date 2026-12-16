@@ -48,6 +48,7 @@
     "code": "Kodiċi",
     "single": "Uniku",
     "split": "Split",
+    "saveFailed": "Il-fajl ma setax jiġi ssejvjat. Il-bidliet tiegħek għadhom f’din it-tab.",
     "closeFile": "Agħlaq il-fajl"
   },
   "git": {

@@ -51,7 +51,10 @@ import { FileView } from './file-view';
               (click)="close($event, path)"
             >
               @if (isDirty(path)) {
-                <span class="h-2 w-2 rounded-full bg-accent group-hover:hidden"></span>
+                <span
+                  class="h-2 w-2 rounded-full group-hover:hidden"
+                  [class]="saveFailed(path) ? 'bg-rose-400' : 'bg-accent'"
+                ></span>
                 <svg
                   class="hidden h-3 w-3 group-hover:block"
                   viewBox="0 0 24 24"
@@ -153,6 +156,14 @@ import { FileView } from './file-view';
                 }
               </div>
             </div>
+            @if (saveFailed(path)) {
+              <div role="alert" class="flex items-center gap-3 bg-rose-400/10 px-4 py-2 text-sm">
+                <span>{{ 'workspace.saveFailed' | transloco }}</span>
+                <button type="button" class="shrink-0 underline" (click)="save()">
+                  {{ 'chat.retry' | transloco }}
+                </button>
+              </div>
+            }
             <div class="min-h-0 flex-1">
               @if (activeContent()?.binary) {
                 <!-- Not text: an editor would show it empty and save that over the file. -->
@@ -272,6 +283,11 @@ export class WorkspaceEditor {
     return project ? this.editor.isDirty(project.id, path) : false;
   }
 
+  protected saveFailed(path: string): boolean {
+    const project = this.project();
+    return project ? this.editor.saveFailed(project.id, path) : false;
+  }
+
   protected activate(path: string): void {
     const project = this.project();
     if (project) {
@@ -299,7 +315,7 @@ export class WorkspaceEditor {
     event.stopPropagation();
     const project = this.project();
     if (project) {
-      this.editor.close(project.id, path);
+      void this.editor.close(project.id, path);
     }
   }
 

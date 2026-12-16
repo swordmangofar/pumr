@@ -165,6 +165,8 @@ export interface FakeSeed {
   /** What a new shell prints as its prompt; `$ ` when left out. */
   terminalPrompt?: string;
   replies: FakeReply[];
+  /** Wait for Stop after the first chunk of a /btw answer. */
+  hangSideAnswer?: boolean;
   /** Milliseconds between streamed chunks. */
   chunkDelayMs: number;
 }
@@ -1787,9 +1789,13 @@ export function installFakeBackend(seed: FakeSeed): void {
       const channel = channelSender(args['channel'] as ChannelLike);
       const key = `side-question:${sessionId}`;
       let stopped = false;
-      stopWaiters.set(key, () => {
+      let wake: (() => void) | undefined;
+      const stop = () => {
         stopped = true;
-      });
+        wake?.();
+      };
+      stopWaiters.get(key)?.();
+      stopWaiters.set(key, stop);
       let answer = '';
       for (const chunk of `Side answer: ${String(args['question'])}`.match(/.{1,12}/gs) ?? []) {
         if (stopped) {
@@ -1797,9 +1803,15 @@ export function installFakeBackend(seed: FakeSeed): void {
         }
         answer += chunk;
         channel.send({ kind: 'delta', text: chunk });
+        if (seed.hangSideAnswer && !stopped) {
+          await new Promise<void>((resolve) => (wake = resolve));
+          break;
+        }
         await sleep(seed.chunkDelayMs);
       }
-      stopWaiters.delete(key);
+      if (stopWaiters.get(key) === stop) {
+        stopWaiters.delete(key);
+      }
       return { answer, cancelled: stopped };
     },
     compact_session: (args) => {
@@ -1879,6 +1891,9 @@ export function installFakeBackend(seed: FakeSeed): void {
       const path = String(args['path']);
       // Every file of the fake folder is text.
       return { path, content: files.get(path) ?? '', language: languageOf(path), binary: false };
+    },
+    write_workspace_file: (args) => {
+      files.set(String(args['path']), String(args['content']));
     },
     list_permission_audit: () => [],
     get_git_info: () => {

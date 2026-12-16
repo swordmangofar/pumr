@@ -101,6 +101,19 @@ describe('SideQuestionService', () => {
     expect(refreshSpend).toHaveBeenCalled();
   });
 
+  it.each([false, true])(
+    'ignores late chunks after the final answer (cancelled=%s)',
+    async (cancelled) => {
+      const done = service.ask('chat', 'why?', 'model');
+      asked[0].resolve({ answer: 'Because', cancelled });
+      await done;
+
+      asked[0].channel.onmessage({ kind: 'delta', text: 'Because' });
+      nextFrame();
+      expect(service.active()?.answer).toBe('Because');
+    },
+  );
+
   it('keeps what arrived when the answer is stopped', async () => {
     const done = service.ask('chat', 'why?', 'model');
     asked[0].channel.onmessage({ kind: 'delta', text: 'Because' });

@@ -48,6 +48,7 @@
     "code": "Codice",
     "single": "Separare",
     "split": "Diviso",
+    "saveFailed": "Impossibile salvare il file. Le modifiche sono ancora in questa scheda.",
     "closeFile": "Chiudi il file"
   },
   "git": {

@@ -48,6 +48,7 @@
     "code": "Code",
     "single": "Enkel",
     "split": "Splitsen",
+    "saveFailed": "Het bestand kon niet worden opgeslagen. Je wijzigingen staan nog in dit tabblad.",
     "closeFile": "Sluit bestand"
   },
   "git": {

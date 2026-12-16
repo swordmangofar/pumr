@@ -48,6 +48,7 @@
     "code": "Kod",
     "single": "Pojedynczy",
     "split": "Podział",
+    "saveFailed": "Nie udało się zapisać pliku. Zmiany nadal są na tej karcie.",
     "closeFile": "Zamknij plik"
   },
   "git": {

@@ -48,6 +48,7 @@
     "code": "Code",
     "single": "Célibataire",
     "split": "Diviser",
+    "saveFailed": "Impossible d’enregistrer le fichier. Vos modifications restent dans cet onglet.",
     "closeFile": "Fermer le fichier"
   },
   "git": {

@@ -118,8 +118,9 @@ export class SideQuestionService {
 
   /** Collects streamed text for one update per frame instead of one per chunk. */
   private buffer(sessionId: string, id: number, text: string): void {
-    // A late chunk of a question that was replaced or dismissed.
-    if (this.state()[sessionId]?.id !== id) {
+    // The final reply already includes chunks still in transit over the channel.
+    const current = this.state()[sessionId];
+    if (current?.id !== id || current.status !== 'running') {
       return;
     }
     this.pending.set(sessionId, { id, text: (this.pending.get(sessionId)?.text ?? '') + text });

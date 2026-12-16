@@ -42,8 +42,8 @@ if (requested.length && selected.length !== requested.length) {
 
 const binPath = [
   path.join(root, 'node_modules', '.bin'),
-  '/opt/homebrew/bin',
   process.env.PATH ?? '',
+  '/opt/homebrew/bin',
 ]
   .filter(Boolean)
   .join(path.delimiter);

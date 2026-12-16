@@ -104,6 +104,23 @@ test.describe('changes of a running turn', () => {
   });
 });
 
+test('closing a workspace tab saves the edited file before reopening it', async ({ app, page }) => {
+  await app.start(seed({ projects: [project()], files: { 'notes.txt': 'alpha' } }));
+  await leftTab(page, 'Workspace').click();
+  const file = page.locator('app-workspace-tree').getByRole('button', { name: 'notes.txt' });
+  await file.click();
+  const editor = page.locator('app-workspace-editor');
+  await editor.getByText('alpha', { exact: true }).click();
+  await page.keyboard.press('End');
+  await page.keyboard.type('bravo');
+  await editor.getByRole('button', { name: 'Close file' }).click();
+  await expect(editor).toContainText('No open files');
+  const saved = await app.backend.waitForCall('write_workspace_file');
+  expect(saved.args).toMatchObject({ path: 'notes.txt', content: 'alphabravo' });
+  await file.click();
+  await expect(editor).toContainText('alphabravo');
+});
+
 test.describe('the project of the workspace and git tabs', () => {
   const projectIds = (calls: { args: Record<string, unknown> }[]) =>
     calls.map((call) => call.args['projectId']);

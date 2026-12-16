@@ -48,6 +48,7 @@
     "code": "Code",
     "single": "Einzeln",
     "split": "Geteilt",
+    "saveFailed": "Die Datei konnte nicht gespeichert werden. Deine Änderungen sind noch in diesem Tab.",
     "closeFile": "Datei schließen"
   },
   "git": {

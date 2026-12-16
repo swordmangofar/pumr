@@ -6,7 +6,7 @@ authors = ["pumr contributors"]
 license = ""
 repository = ""
 edition = "2021"
-rust-version = "1.85.0"
+rust-version = "1.94.0"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -15,36 +15,37 @@ name = "pumr_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2.6.3", features = [] }
+tauri-build = { version = "2.8.1", features = [] }
 
 [dependencies]
 serde_json = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
-tauri = { version = "2.11.3", features = ["protocol-asset"] }
-tauri-plugin-log = "2"
-tauri-plugin-updater = "2"
-tauri-plugin-process = "2"
-tokio = { version = "1.53.1", features = ["full"] }
-reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
-rusqlite = { version = "0.40.2", features = ["bundled"] }
-uuid = { version = "1.26.1", features = ["v4"] }
-chrono = { version = "0.4.45", features = ["serde"] }
-thiserror = "2.0.20"
+tauri = { version = "2.13.1", features = ["protocol-asset"] }
+tauri-plugin-log = "2.10.2"
+tauri-plugin-updater = "2.14.1"
+tauri-plugin-process = "2.4.0"
+tokio = { version = "1.54.2", features = ["full"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "stream", "query", "rustls"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+uuid = { version = "1.29.3", features = ["v4"] }
+chrono = { version = "0.4.46", features = ["serde"] }
+thiserror = "2.0.21"
 futures-util = "0.3.34"
-tokio-util = "0.7.19"
-tauri-plugin-dialog = "2.7.3"
-tauri-plugin-global-shortcut = "2"
-ignore = "0.4.30"
-globset = "0.4.19"
-regex = "1.13.1"
-similar = "3.2.0"
+tokio-util = "0.7.20"
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-global-shortcut = "2.4.1"
+ignore = "0.4.35"
+globset = "0.4.22"
+regex = "1.13.2"
+similar = "3.3.0"
 shell-words = "1.1.1"
-toml = "1.1.6"
+toml = "1.2.3"
 keepawake = "0.6.1"
 portable-pty = "0.9"
-base64 = "0.22"
-sha2 = "0.10"
+base64 = "0.23.1"
+sha2 = "0.11.3"
+keyring = "4.2.0"
 # Text of a PDF for the read tool.
 pdf-extract = "0.12"
 
@@ -52,23 +53,18 @@ pdf-extract = "0.12"
 libc = "0.2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
-keyring = { version = "3.6.3", features = ["apple-native"] }
 # Swaps the Dock icon at runtime. Same versions and features as Tauri's own
 # use of them, so they add nothing to the build.
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSImage", "NSResponder"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData"] }
 
-[target.'cfg(target_os = "windows")'.dependencies]
-keyring = { version = "3.6.3", features = ["windows-native"] }
-
 [target.'cfg(target_os = "linux")'.dependencies]
-keyring = { version = "3.6.3", features = ["sync-secret-service", "crypto-rust"] }
-gtk = "0.18"
-gdkx11 = "0.18"
-gdkwayland-sys = "0.18"
+gtk = "0.19"
+gdkx11 = "0.19"
+gdkwayland-sys = "0.19"
 x11-dl = "2.21"
-webkit2gtk-sys = "2.0"
+webkit2gtk-sys = "3.1"
 
 [dev-dependencies]
 tempfile = "3.27.0"

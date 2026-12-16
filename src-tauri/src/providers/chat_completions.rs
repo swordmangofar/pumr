@@ -98,7 +98,7 @@ pub(crate) async fn stream(
         let mut was_cancelled = false;
         let mut stream = response.bytes_stream();
 
-        loop {
+        'events: loop {
             let next = tokio::select! {
                 _ = cancel.cancelled() => {
                     was_cancelled = true;
@@ -128,8 +128,8 @@ pub(crate) async fn stream(
                     continue;
                 };
                 let data = data.trim();
-                if data.is_empty() || data == "[DONE]" {
-                    continue;
+                if data == "[DONE]" {
+                    break 'events;
                 }
                 let Ok(value) = serde_json::from_str::<Value>(data) else {
                     continue;

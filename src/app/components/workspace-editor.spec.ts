@@ -95,6 +95,26 @@ describe('WorkspaceEditor', () => {
     expect(notice()).toBeNull();
   });
 
+  it('shows a failed save and retries with the text still in the editor', async () => {
+    await open({ path: 'notes.txt', content: 'alpha', language: 'plaintext', binary: false });
+    vi.mocked(api.writeWorkspaceFile).mockRejectedValueOnce(new Error('disk full'));
+    fileView()!.contentChange.emit('my draft');
+    await editor.close('p1', 'notes.txt');
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const alert = host.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('workspace.saveFailed');
+    expect(fileView()?.file()?.content).toBe('my draft');
+    alert!.querySelector('button')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(api.writeWorkspaceFile).toHaveBeenLastCalledWith('p1', 'notes.txt', 'my draft');
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(editor.isDirty('p1', 'notes.txt')).toBe(false);
+  });
+
   it('says that a file is not text instead of showing it as an empty editor', async () => {
     await open({ path: 'logo.png', content: '', language: 'plaintext', binary: true });
 

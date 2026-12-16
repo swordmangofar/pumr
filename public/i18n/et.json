@@ -48,6 +48,7 @@
     "code": "Kood",
     "single": "Vallaline",
     "split": "Lõhestatud",
+    "saveFailed": "Faili ei õnnestunud salvestada. Muudatused on endiselt sellel vahekaardil.",
     "closeFile": "Sule fail"
   },
   "git": {

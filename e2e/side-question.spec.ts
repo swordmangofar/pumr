@@ -100,7 +100,7 @@ test.describe('side question (/btw)', () => {
   });
 
   test('stops an answer that is still streaming', async ({ app, page }) => {
-    const composer = await openSession(page, app.start, { chunkDelayMs: 400 });
+    const composer = await openSession(page, app.start, { hangSideAnswer: true });
     const answer = page.getByTestId('side-answer');
 
     await composer.click();

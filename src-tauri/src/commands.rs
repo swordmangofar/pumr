@@ -1067,22 +1067,24 @@ pub fn read_workspace_file(
 fn read_project_file(root: &Path, path: &str) -> Result<WorkspaceFile> {
     let absolute = crate::permissions::resolve_inside_project(root, path)
         .ok_or_else(|| AppError::msg("path is outside the project"))?;
-    let (content, binary) = match std::fs::read(&absolute) {
-        Ok(bytes) => match String::from_utf8(bytes) {
-            Ok(text) => (text, false),
-            // Shown as an empty file, it would be saved as one.
-            Err(_) => (String::new(), true),
-        },
-        // Saving what is typed into it creates the file.
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => (String::new(), false),
-        Err(error) => return Err(error.into()),
-    };
+    let text = workspace_text(&absolute)?;
     Ok(WorkspaceFile {
         path: path.replace('\\', "/"),
-        content,
+        binary: text.is_none(),
+        content: text.unwrap_or_default(),
         language: language_for(path).to_string(),
-        binary,
     })
+}
+
+/// Both reading and saving must agree about what the editor can represent.
+/// A missing file starts empty. Other read errors must also prevent overwrites.
+fn workspace_text(path: &Path) -> std::io::Result<Option<String>> {
+    match std::fs::read(path) {
+        Ok(bytes) if crate::git::is_binary(&bytes) => Ok(None),
+        Ok(bytes) => Ok(String::from_utf8(bytes).ok()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Some(String::new())),
+        Err(error) => Err(error),
+    }
 }
 
 /// Writes a file edited in the workspace viewer. The path must resolve inside
@@ -1104,7 +1106,7 @@ fn write_project_file(root: &Path, path: &str, content: &str) -> Result<()> {
         .ok_or_else(|| AppError::msg("path is outside the project"))?;
     // The viewer was never given such a file's content, so whatever it sends
     // would replace bytes it has not seen.
-    if std::fs::read(&absolute).is_ok_and(|bytes| std::str::from_utf8(&bytes).is_err()) {
+    if workspace_text(&absolute)?.is_none() {
         return Err(AppError::msg(
             "This file is not text and cannot be saved from the editor.",
         ));
@@ -5223,6 +5225,20 @@ mod tests {
             read_project_file(root, "notes.md").unwrap().content,
             "changed\n"
         );
+    }
+
+    #[test]
+    fn workspace_preserves_binary_files_even_when_the_bytes_are_valid_utf8() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let bytes = b"SQLite format 3\0\x01\x02";
+        std::fs::write(root.join("data.db"), bytes).unwrap();
+
+        let file = read_project_file(root, "data.db").unwrap();
+        assert!(file.binary);
+        assert!(file.content.is_empty());
+        assert!(write_project_file(root, "data.db", "text").is_err());
+        assert_eq!(std::fs::read(root.join("data.db")).unwrap(), bytes);
     }
 
     #[test]

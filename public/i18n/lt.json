@@ -48,6 +48,7 @@
     "code": "Kodas",
     "single": "Vienišas",
     "split": "Padalinti",
+    "saveFailed": "Nepavyko įrašyti failo. Jūsų pakeitimai tebėra šiame skirtuke.",
     "closeFile": "Uždaryti failą"
   },
   "git": {

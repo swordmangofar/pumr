@@ -263,7 +263,7 @@ impl AnthropicClient {
             let mut cancelled = false;
             let mut stream = response.bytes_stream();
 
-            loop {
+            'events: loop {
                 let next = tokio::select! {
                     _ = cancel.cancelled() => {
                         cancelled = true;
@@ -299,6 +299,7 @@ impl AnthropicClient {
                     };
                     match stream_state.apply(&event, on_chunk) {
                         StreamStep::Continue => {}
+                        StreamStep::Done => break 'events,
                         StreamStep::Failed(error) => {
                             if !stream_state.emitted
                                 && error.retryable
@@ -819,6 +820,7 @@ struct StreamError {
 
 enum StreamStep {
     Continue,
+    Done,
     Failed(StreamError),
 }
 
@@ -933,6 +935,7 @@ impl StreamState {
                     _ => {}
                 }
             }
+            "message_stop" => return StreamStep::Done,
             "message_delta" => {
                 if let Some(reason) = event.pointer("/delta/stop_reason").and_then(Value::as_str) {
                     self.stop_reason = Some(reason.to_string());

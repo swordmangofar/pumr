@@ -48,6 +48,7 @@
     "code": "Cod",
     "single": "Singur",
     "split": "Despică",
+    "saveFailed": "Fișierul nu a putut fi salvat. Modificările sunt încă în această filă.",
     "closeFile": "Închideți fișierul"
   },
   "git": {

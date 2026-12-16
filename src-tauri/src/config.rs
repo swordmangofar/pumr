@@ -1738,9 +1738,12 @@ mod tests {
             assert!(prompt.prompt.starts_with("# "), "{id} has no heading");
             let text = prompt.prompt.as_str();
             assert!(!superseded_prompts::texts(id).contains(&text), "{id}");
-            let actual = format!("{:x}", Sha256::digest(text.as_bytes()));
+            let actual: String = Sha256::digest(text.as_bytes())[..8]
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect();
             assert_eq!(
-                &actual[..16],
+                actual,
                 digest,
                 "the text of the built-in prompt \"{id}\" changed: see the comment on this test"
             );

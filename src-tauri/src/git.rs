@@ -434,7 +434,7 @@ pub(crate) fn worktree_side(entry: &Path) -> DiffSide {
 }
 
 /// Git's own heuristic: a NUL byte in the first 8000 bytes means binary.
-fn is_binary(bytes: &[u8]) -> bool {
+pub(crate) fn is_binary(bytes: &[u8]) -> bool {
     bytes.iter().take(8000).any(|byte| *byte == 0)
 }
 
@@ -503,6 +503,27 @@ fn was_ignored(ignored: &HashSet<String>, path: &str) -> bool {
 /// Whether `path` names an ignore file that git reads in the work tree.
 fn is_ignore_file(path: &str) -> bool {
     path == ".gitignore" || path.ends_with("/.gitignore")
+}
+
+/// Some Git versions report a second error for the same uncommitted
+/// repository. Only accept that follow-up immediately after its cause.
+fn only_unborn_repositories(stderr: &str) -> bool {
+    let mut errors = stderr
+        .lines()
+        .filter(|line| line.starts_with("error: ") || line.starts_with("fatal: "))
+        .peekable();
+    let found = errors.peek().is_some();
+    while let Some(line) = errors.next() {
+        let Some(path) = line
+            .strip_prefix("error: '")
+            .and_then(|s| s.strip_suffix("' does not have a commit checked out"))
+        else {
+            return false;
+        };
+        let follow_up = format!("error: unable to index file '{path}'");
+        errors.next_if_eq(&follow_up.as_str());
+    }
+    found
 }
 
 pub struct ShadowRepo {
@@ -616,13 +637,7 @@ impl ShadowRepo {
             return Ok(());
         }
         let stderr = String::from_utf8_lossy(&output.stderr);
-        let mut errors = stderr
-            .lines()
-            .filter(|line| line.starts_with("error: ") || line.starts_with("fatal: "))
-            .peekable();
-        let only_unborn = errors.peek().is_some()
-            && errors.all(|line| line.ends_with("' does not have a commit checked out"));
-        if only_unborn {
+        if only_unborn_repositories(&stderr) {
             Ok(())
         } else {
             Err(AppError::msg(format!(
@@ -3229,6 +3244,27 @@ mod tests {
         assert_eq!(read(&project, "secret.env"), "KEY=1\n");
         // Nothing tells this file from the secret, so it is kept as well.
         assert_eq!(read(&project, "made.txt"), "made\n");
+    }
+
+    #[test]
+    fn snapshot_accepts_only_index_errors_for_the_unborn_repository() {
+        let unborn = "error: 'deep/a/b/' does not have a commit checked out";
+        let index = "error: unable to index file 'deep/a/b/'";
+        assert!(only_unborn_repositories(unborn));
+        assert!(only_unborn_repositories(&format!(
+            "{unborn}\n{index}\nerror: 'draft/' does not have a commit checked out\nerror: unable to index file 'draft/'"
+        )));
+        assert!(!only_unborn_repositories(index));
+        assert!(!only_unborn_repositories(&format!(
+            "{unborn}\nerror: unable to index file 'notes.txt'"
+        )));
+        assert!(!only_unborn_repositories(&format!(
+            "{unborn}\n{index}\n{index}"
+        )));
+        assert!(!only_unborn_repositories(&format!(
+            "{unborn}\nfatal: write error"
+        )));
+        assert!(!only_unborn_repositories("warning: nothing staged"));
     }
 
     #[test]

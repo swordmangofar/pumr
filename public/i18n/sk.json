@@ -48,6 +48,7 @@
     "code": "kód",
     "single": "Slobodný",
     "split": "Rozdeliť",
+    "saveFailed": "Súbor sa nepodarilo uložiť. Zmeny zostávajú na tejto karte.",
     "closeFile": "Zatvorte súbor"
   },
   "git": {

@@ -48,6 +48,7 @@
     "code": "Kód",
     "single": "Egyetlen",
     "split": "Hasított",
+    "saveFailed": "Nem sikerült menteni a fájlt. A módosítások továbbra is ezen a lapon vannak.",
     "closeFile": "Fájl bezárása"
   },
   "git": {

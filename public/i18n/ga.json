@@ -48,6 +48,7 @@
     "code": "Cód",
     "single": "Aonair",
     "split": "Scoilt",
+    "saveFailed": "Níorbh fhéidir an comhad a shábháil. Tá d’athruithe fós sa chluaisín seo.",
     "closeFile": "Dún an comhad"
   },
   "git": {

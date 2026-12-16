@@ -48,6 +48,7 @@
     "code": "Kods",
     "single": "Vientuļa",
     "split": "Sadalīt",
+    "saveFailed": "Neizdevās saglabāt failu. Jūsu izmaiņas joprojām ir šajā cilnē.",
     "closeFile": "Aizveriet failu"
   },
   "git": {

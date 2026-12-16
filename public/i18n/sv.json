@@ -48,6 +48,7 @@
     "code": "Koda",
     "single": "Enda",
     "split": "Split",
+    "saveFailed": "Det gick inte att spara filen. Dina ändringar finns kvar på den här fliken.",
     "closeFile": "Stäng filen"
   },
   "git": {

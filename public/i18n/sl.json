@@ -48,6 +48,7 @@
     "code": "Koda",
     "single": "Samski",
     "split": "Split",
+    "saveFailed": "Datoteke ni bilo mogoče shraniti. Vaše spremembe so še vedno na tem zavihku.",
     "closeFile": "Zapri datoteko"
   },
   "git": {

@@ -48,6 +48,7 @@
     "code": "Koodi",
     "single": "Sinkku",
     "split": "Jakaa",
+    "saveFailed": "Tiedoston tallennus epäonnistui. Muutoksesi ovat yhä tällä välilehdellä.",
     "closeFile": "Sulje tiedosto"
   },
   "git": {

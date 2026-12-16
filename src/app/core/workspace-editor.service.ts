@@ -35,8 +35,10 @@ export class WorkspaceEditorService {
   private readonly activeOpenFileState = signal<Record<string, string | null>>({});
   private readonly editorContentState = signal<Record<string, WorkspaceFile>>({});
   private readonly editorDiffState = signal<Record<string, FileDiff>>({});
-  private readonly editorDirtyState = signal<Record<string, boolean>>({});
+  private readonly editorDirtyState = signal<Record<string, 'dirty' | 'failed'>>({});
   private readonly autoSaveTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly pendingReads = new Map<string, symbol>();
+  private readonly pendingWrites = new Map<string, { file: WorkspaceFile; done: Promise<void> }>();
 
   readonly editorContent = this.editorContentState.asReadonly();
   readonly editorDiff = this.editorDiffState.asReadonly();
@@ -94,14 +96,18 @@ export class WorkspaceEditorService {
     this.persistOpenFiles();
   }
 
-  close(projectId: string, path: string): void {
+  async close(projectId: string, path: string): Promise<void> {
+    const key = this.editorKey(projectId, path);
+    if (this.isDirty(projectId, path)) {
+      await this.save(projectId, path);
+      // Keep the tab on a failed write or if the user typed during the save.
+      if (this.isDirty(projectId, path)) {
+        return;
+      }
+    }
     const files = (this.openFilesState()[projectId] ?? []).filter((entry) => entry !== path);
     this.openFilesState.update((state) => ({ ...state, [projectId]: files }));
-    const key = this.editorKey(projectId, path);
-    const pending = this.editorContentState()[key];
-    if (pending && !pending.binary && this.editorDirtyState()[key]) {
-      void api.writeWorkspaceFile(projectId, path, pending.content).catch(() => undefined);
-    }
+    this.pendingReads.delete(key);
     this.clearAutoSave(projectId, path);
     this.editorContentState.update((state) => {
       const next = { ...state };
@@ -109,11 +115,6 @@ export class WorkspaceEditorService {
       return next;
     });
     this.clearEditorDiff(key);
-    this.editorDirtyState.update((state) => {
-      const next = { ...state };
-      delete next[key];
-      return next;
-    });
     if (this.activeOpenFileState()[projectId] === path) {
       const next = files[files.length - 1] ?? null;
       this.activeOpenFileState.update((state) => ({ ...state, [projectId]: next }));
@@ -131,21 +132,26 @@ export class WorkspaceEditorService {
     if (!force && this.editorDirtyState()[key]) {
       return;
     }
+    const request = Symbol();
+    this.pendingReads.set(key, request);
+    const writing = this.pendingWrites.get(key);
+    if (writing) {
+      await writing.done;
+    }
     const [file, diff] = await Promise.all([
       api.readWorkspaceFile(projectId, path).catch(() => null),
-      diffSessionId ? api.getFileDiff(diffSessionId, path).catch(() => null) : Promise.resolve(null),
+      diffSessionId
+        ? api.getFileDiff(diffSessionId, path).catch(() => null)
+        : Promise.resolve(null),
     ]);
-    // Edits typed while the file was being read win over what was on disk.
-    if (!force && this.editorDirtyState()[key]) {
+    // A newer read, a close or an edit (even one already saved) wins.
+    if (this.pendingReads.get(key) !== request) {
       return;
     }
+    this.pendingReads.delete(key);
     if (file) {
       this.editorContentState.update((state) => ({ ...state, [key]: file }));
-      this.editorDirtyState.update((state) => {
-        const next = { ...state };
-        delete next[key];
-        return next;
-      });
+      this.markClean(key);
     }
     if (diff) {
       this.editorDiffState.update((state) => ({ ...state, [key]: diff }));
@@ -164,32 +170,60 @@ export class WorkspaceEditorService {
     if (!file || file.binary || file.content === content) {
       return;
     }
+    this.pendingReads.delete(key);
     this.editorContentState.update((state) => ({ ...state, [key]: { ...file, content } }));
-    this.editorDirtyState.update((state) => ({ ...state, [key]: true }));
+    this.editorDirtyState.update((state) => ({ ...state, [key]: 'dirty' }));
     this.scheduleAutoSave(projectId, path);
   }
 
   isDirty(projectId: string, path: string): boolean {
-    return this.editorDirtyState()[this.editorKey(projectId, path)] ?? false;
+    return !!this.editorDirtyState()[this.editorKey(projectId, path)];
+  }
+
+  saveFailed(projectId: string, path: string): boolean {
+    return this.editorDirtyState()[this.editorKey(projectId, path)] === 'failed';
   }
 
   async save(projectId: string, path: string): Promise<void> {
     const key = this.editorKey(projectId, path);
     const file = this.editorContentState()[key];
-    if (!file || file.binary) {
+    if (!file || file.binary || !this.editorDirtyState()[key]) {
       return;
     }
-    const saved = file.content;
+    this.clearAutoSave(projectId, path);
+    const pending = this.pendingWrites.get(key);
+    if (pending?.file === file) {
+      return pending.done;
+    }
+    // Each edit creates a new file object. Serialize writes per path, skipping
+    // revisions superseded while waiting for an earlier write to finish.
+    const done = (pending?.done ?? Promise.resolve()).then(async () => {
+      if (this.editorContentState()[key] !== file) {
+        return;
+      }
+      try {
+        await api.writeWorkspaceFile(projectId, path, file.content);
+      } catch {
+        if (this.editorContentState()[key] === file) {
+          this.editorDirtyState.update((state) => ({ ...state, [key]: 'failed' }));
+        }
+        return;
+      }
+      if (this.editorContentState()[key] === file) {
+        this.markClean(key);
+      }
+    });
+    this.pendingWrites.set(key, { file, done });
     try {
-      await api.writeWorkspaceFile(projectId, path, saved);
-    } catch {
-      return;
+      await done;
+    } finally {
+      if (this.pendingWrites.get(key)?.done === done) {
+        this.pendingWrites.delete(key);
+      }
     }
-    const current = this.editorContentState()[key];
-    if (current && current.content !== saved) {
-      this.scheduleAutoSave(projectId, path);
-      return;
-    }
+  }
+
+  private markClean(key: string): void {
     this.editorDirtyState.update((state) => {
       const next = { ...state };
       delete next[key];
@@ -234,6 +268,10 @@ export class WorkspaceEditorService {
     for (const [projectId, files] of Object.entries(this.openFilesState())) {
       data[projectId] = { files, active: this.activeOpenFileState()[projectId] ?? null };
     }
-    localStorage.setItem(OPEN_FILES_KEY, JSON.stringify(data));
+    try {
+      localStorage.setItem(OPEN_FILES_KEY, JSON.stringify(data));
+    } catch {
+      // Tabs still work when storage is disabled or full.
+    }
   }
 }

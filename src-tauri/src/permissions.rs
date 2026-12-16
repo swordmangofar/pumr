@@ -1719,6 +1719,7 @@ pub fn evaluate_command_within(
 /// holds only under the in-project commands setting, where such a file runs
 /// unasked already. A line that names a file outside the project, a sensitive
 /// file, another machine or a dangerous program asks as it always does.
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 pub fn runs_contained(
     command: &str,

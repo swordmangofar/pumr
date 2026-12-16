@@ -48,6 +48,7 @@
     "code": "Código",
     "single": "Solteiro",
     "split": "Dividir",
+    "saveFailed": "Não foi possível salvar o arquivo. Suas alterações continuam nesta aba.",
     "closeFile": "Fechar arquivo"
   },
   "git": {

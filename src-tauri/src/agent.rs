@@ -4019,6 +4019,53 @@ mod tests {
         (url, received)
     }
 
+    #[tokio::test]
+    async fn a_provider_stream_ends_at_its_stop_event() {
+        // A gateway can keep the connection open or append an error after
+        // the model has already finished. Neither invalidates the response.
+        let trailing = "data: {\"type\":\"error\",\"error\":{\"message\":\"late\"}}\n\n";
+        let (url, _) = scripted_server(vec![said("Done.") + trailing]);
+        let result = local_client(&url)
+            .stream_chat(
+                "ollama:test",
+                vec![ChatMessage::text("user", "Hi")],
+                None,
+                None,
+                None,
+                &[],
+                PromptCache::off(),
+                CancellationToken::new(),
+                &mut |_| {},
+            )
+            .await
+            .unwrap();
+        assert_eq!(result.usage.completion_tokens, 40);
+
+        let events = "data: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":3}}\n\n\
+                      data: {\"type\":\"message_stop\"}\n\n";
+        let (url, _) = scripted_server(vec!["{}".into(), format!("{events}{trailing}")]);
+        let client = crate::providers::anthropic::AnthropicClient::new(
+            reqwest::Client::new(),
+            url,
+            Default::default(),
+        );
+        let result = client
+            .stream_chat(
+                "test",
+                "test-model",
+                vec![ChatMessage::text("user", "Hi")],
+                None,
+                &[],
+                false,
+                None,
+                CancellationToken::new(),
+                &mut |_| {},
+            )
+            .await
+            .unwrap();
+        assert_eq!(result.usage.completion_tokens, 3);
+    }
+
     /// A client whose `ollama:` models are served from `base_url`, without a key.
     fn local_client(base_url: &str) -> LlmClient {
         let mut settings = crate::config::ModelSettings::default();
