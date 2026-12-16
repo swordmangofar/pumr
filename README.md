@@ -370,9 +370,8 @@ src-tauri/src/           Rust core
   commands.rs            Tauri IPC surface
   control.rs             `pumr --toggle` and friends: hands window actions to the running pumr
 
-src-tauri/appimage/      AppImage build for CI: linuxdeploy GTK and GStreamer plugins (native
-                         Wayland, no bundled libwayland), the GStreamer plugins bundled for
-                         sounds, verify.sh to check the result
+src-tauri/appimage/      Linux CI build, Wayland and NVIDIA compatibility, GStreamer
+                         plugin list for sounds, verification before signing and upload
 ```
 
 Licensed under Apache-2.0.

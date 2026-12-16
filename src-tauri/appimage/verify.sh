@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Checks built AppImages and fails when one would break on users' machines:
 #
-# * It must come out of our linuxdeploy-plugin-gtk.sh and -gstreamer.sh: no
-#   bundled libwayland, and a GTK hook that leaves GDK_BACKEND to GTK instead of
-#   forcing x11.
+# * build.sh must remove bundled libwayland and let GTK choose the display
+#   backend, with an X11 fallback on NVIDIA.
 # * WebKitGTK must find a working GStreamer, or pumr's notification sounds
 #   (WebAudio, decodeAudioData() and <audio>) are silent. Tauri's launcher
 #   (AppRun.wrapped, AppImageKit's AppRun.c) always exports
@@ -146,8 +145,7 @@ print(f"  checked {len(plugins)} plugins and {len(elements)} elements")
 sys.exit(1 if failures else 0)
 PY
 
-# Our linuxdeploy plugins: no bundled libwayland, GDK_BACKEND left to GTK, GTK
-# and WebKit present. Fails when the bundler used the stock plugins instead.
+# Check the final image for the changes applied after linuxdeploy.
 check_gtk() {
   local root="$1" name="$2" status=0 bundled hook lib
 
@@ -160,7 +158,7 @@ check_gtk() {
 
   hook="$root/apprun-hooks/linuxdeploy-plugin-gtk.sh"
   if ! grep -q '# PUMR:' "$hook" || grep -q '^export GDK_BACKEND=' "$hook"; then
-    echo "::error::$name was built with the stock GTK hook, which forces GDK_BACKEND:" >&2
+    echo "::error::$name lacks the pumr GTK hook or forces GDK_BACKEND:" >&2
     grep -n GDK_BACKEND "$hook" >&2 || true
     status=1
   fi
